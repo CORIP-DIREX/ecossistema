@@ -43,6 +43,7 @@ Célula vazia é `null`, nunca 0 (única exceção: Interações). Na tela apare
   - data como **texto** (`2 de dez. de 2026`); proposição vazia sai como `null`; número vazio fica em branco;
   - ordem **decrescente de Repercussão Composta** (vazios no fim).
   A tela mostra **só posts com Prop 1 ou Prop 2** (filtro em `aplicarPeriodo`), mas mantém todas as redes, os Stories, as linhas repetidas e a coluna `Rede Local Post`. Texto vai como string inline, então `=...` nunca vira fórmula.
+- **Botão "Atualizar dados"** (escondido enquanto `URL_ATUALIZAR` em `app.js` estiver vazia): `POST` no Worker (`worker/atualizar.js`, guarda o token do GitHub) -> `.github/workflows/atualizar.yml` (`workflow_dispatch`, roda `python main.py` nos servidores do GitHub, sem depender de máquina local) -> commit em `docs/dados/` -> Pages. O site acompanha a execução e recarrega os dados quando o `manifest.json` muda. Limites no Worker: uma execução por vez e 5 min entre cliques. Configuração única em `worker/README.md` (secret `GOOGLE_CREDENTIALS`, token, deploy do Worker).
 - Contrato: cada linha é um array na ordem de `manifest.colunas` (`config.COLUNAS_SAIDA`). Mudou a ordem, muda o `app.js` junto.
 - Monta o DOM com `textContent` (sem `innerHTML`); links só `http(s)`.
 

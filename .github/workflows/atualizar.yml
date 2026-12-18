@@ -1,0 +1,47 @@
+# Atualização sob demanda (botão do site -> worker/atualizar.js -> workflow_dispatch).
+# Roda nos servidores do GitHub: não depende de nenhuma máquina local ligada.
+# Requer o secret GOOGLE_CREDENTIALS (conteúdo do JSON da conta de serviço, somente leitura).
+name: Atualizar dados
+
+on:
+  workflow_dispatch:
+
+# uma execução por vez; um clique durante a execução espera, não cancela
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: America/Sao_Paulo   # carimbo do commit em horário de Brasília
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Gravar credenciais fora do repositório
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+        run: |
+          test -n "$GOOGLE_CREDENTIALS" || { echo "Secret GOOGLE_CREDENTIALS não configurado"; exit 1; }
+          printf '%s' "$GOOGLE_CREDENTIALS" > "$RUNNER_TEMP/credentials.json"
+          echo "CAMINHO_CREDENCIAIS=$RUNNER_TEMP/credentials.json" >> "$GITHUB_ENV"
+
+      - name: Identidade do git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Coletar, gerar e publicar
+        run: python main.py

@@ -1,0 +1,10 @@
+name = "atualizar-dados-ecossistema"
+main = "atualizar.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+REPO = "CORIP-DIREX/Ecossistema"
+WORKFLOW = "atualizar.yml"
+BRANCH = "main"
+ORIGEM_PERMITIDA = "https://corip-direx.github.io"
+# GITHUB_TOKEN não vai aqui: é secret (npx wrangler secret put GITHUB_TOKEN)

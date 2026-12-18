@@ -35,6 +35,9 @@
     return true;
   };
 
+  // URL do Worker que dispara a atualização (ver worker/README.md). Vazia = botão escondido.
+  const URL_ATUALIZAR = "";
+
   const $ = (id) => document.getElementById(id);
   const fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
   const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -449,20 +452,74 @@
     }
   }
 
+  // ------------------------------ atualizar dados (GitHub Actions via Worker) ------------------------------ //
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function chamarWorker(metodo) {
+    const r = await fetch(URL_ATUALIZAR, { method: metodo });
+    return { http: r.status, corpo: await r.json().catch(() => ({})) };
+  }
+
+  function carregarManifest(m) {
+    estado.manifest = m;
+    m.colunas.forEach((c, i) => { estado.pos[c] = i; });
+    $("dados-ate").textContent = m.dados_ate ? fmtDataLonga.format(dataUTC(m.dados_ate)) : "—";
+  }
+
+  async function atualizarDados() {
+    const botao = $("atualizar"), msg = $("atualizar-msg");
+    const aviso = (t) => { msg.textContent = t; msg.hidden = !t; };
+    botao.disabled = true;
+    try {
+      const geradoAntes = estado.manifest.gerado_em;
+      const r = await chamarWorker("POST");
+      let anterior = null;
+      if (r.http === 202) anterior = r.corpo.anterior;
+      else if (r.http === 429) { aviso(`Atualizado há pouco. Tente de novo em ${Math.ceil(r.corpo.espere_s / 60)} min.`); return; }
+      else if (r.http !== 409) throw new Error(r.corpo.erro || `HTTP ${r.http}`); // 409 = já em andamento: só acompanha
+
+      aviso("Atualizando… leva alguns minutos.");
+      const limite = Date.now() + 10 * 60e3;
+      for (;;) {
+        await espera(10e3);
+        if (Date.now() > limite) throw new Error("a atualização demorou mais que o esperado");
+        const u = (await chamarWorker("GET")).corpo.ultima;
+        if (!u || u.id === anterior || u.status !== "completed") continue;
+        if (u.conclusao !== "success") throw new Error("a execução falhou no GitHub");
+        break;
+      }
+      aviso("Publicando os dados novos…"); // o Pages leva 1-2 min depois do push
+      for (let i = 0; i < 24; i++) {
+        const m = await baixarJSON(`dados/manifest.json?t=${Date.now()}`);
+        if (m.gerado_em !== geradoAntes) {
+          carregarManifest(m);
+          estado.cache.clear();
+          await aplicarPeriodo(estado.ini, estado.fim);
+          aviso("Dados atualizados.");
+          return;
+        }
+        await espera(10e3);
+      }
+      aviso("Sem dados novos na planilha.");
+    } catch (erro) {
+      aviso(`Não foi possível atualizar (${erro.message}).`);
+    } finally {
+      botao.disabled = false;
+    }
+  }
+
   // ------------------------------ início ------------------------------ //
   async function iniciar() {
     iniciarSeletor();
     $("anterior").addEventListener("click", () => { estado.pagina--; desenhar(); });
     $("proxima").addEventListener("click", () => { estado.pagina++; desenhar(); });
     $("exportar").addEventListener("click", exportarXLSX);
+    if (URL_ATUALIZAR) { $("atualizar").hidden = false; $("atualizar").addEventListener("click", atualizarDados); }
     try {
-      estado.manifest = await baixarJSON(`dados/manifest.json?t=${Date.now()}`);
+      carregarManifest(await baixarJSON(`dados/manifest.json?t=${Date.now()}`));
     } catch (erro) {
       return status(`Não foi possível ler dados/manifest.json (${erro.message}).`, true);
     }
-    estado.manifest.colunas.forEach((c, i) => { estado.pos[c] = i; });
-    const ate = estado.manifest.dados_ate;
-    $("dados-ate").textContent = ate ? fmtDataLonga.format(dataUTC(ate)) : "—";
 
     const [a, b] = presetPorId("mes").faixa(hojeUTC()); // padrão: mês atual (dia 1 até hoje)
     estado.presetAplicado = "mes";
