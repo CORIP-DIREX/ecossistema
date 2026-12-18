@@ -468,17 +468,20 @@
 
   async function atualizarDados() {
     const botao = $("atualizar"), msg = $("atualizar-msg");
-    const aviso = (t) => { msg.textContent = t; msg.hidden = !t; };
+    const aviso = (t, tipo = "") => { msg.textContent = t; msg.className = `dados-ate atualizar-msg ${tipo}`; msg.hidden = !t; };
+    const rotulo = botao.textContent;
+    const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     botao.disabled = true;
+    botao.textContent = "Atualizando…";
     try {
       const geradoAntes = estado.manifest.gerado_em;
       const r = await chamarWorker("POST");
       let anterior = null;
       if (r.http === 202) anterior = r.corpo.anterior;
-      else if (r.http === 429) { aviso(`Atualizado há pouco. Tente de novo em ${Math.ceil(r.corpo.espere_s / 60)} min.`); return; }
+      else if (r.http === 429) { aviso(`Já foi atualizado há pouco. Tente de novo em ${Math.ceil(r.corpo.espere_s / 60)} min.`, "info"); return; }
       else if (r.http !== 409) throw new Error(r.corpo.erro || `HTTP ${r.http}`); // 409 = já em andamento: só acompanha
 
-      aviso("Atualizando… leva alguns minutos.");
+      aviso("Atualizando… leva alguns minutos. Pode continuar usando a tabela.", "info");
       const limite = Date.now() + 10 * 60e3;
       for (;;) {
         await espera(10e3);
@@ -488,22 +491,23 @@
         if (u.conclusao !== "success") throw new Error("a execução falhou no GitHub");
         break;
       }
-      aviso("Publicando os dados novos…"); // o Pages leva 1-2 min depois do push
+      aviso("Quase pronto, publicando os dados novos…", "info"); // o Pages leva 1-2 min depois do push
       for (let i = 0; i < 24; i++) {
         const m = await baixarJSON(`dados/manifest.json?t=${Date.now()}`);
         if (m.gerado_em !== geradoAntes) {
           carregarManifest(m);
           estado.cache.clear();
           await aplicarPeriodo(estado.ini, estado.fim);
-          aviso("Dados atualizados.");
+          aviso(`✓ Atualização concluída às ${hora()}. Dados até ${$("dados-ate").textContent}.`, "ok");
           return;
         }
         await espera(10e3);
       }
-      aviso("Sem dados novos na planilha.");
+      aviso(`✓ Atualização concluída às ${hora()}. Não havia dados novos na planilha.`, "ok");
     } catch (erro) {
-      aviso(`Não foi possível atualizar (${erro.message}).`);
+      aviso(`Não foi possível atualizar (${erro.message}). Tente de novo em alguns minutos.`, "erro");
     } finally {
+      botao.textContent = rotulo;
       botao.disabled = false;
     }
   }

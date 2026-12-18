@@ -104,3 +104,9 @@ tfoot td { font-weight: 700; font-size: 12px; height: 32px; border-top: 1px soli
   .calendarios { flex-direction: column; gap: 12px; }
   .tabela-area { padding: 24px 16px; }
 }
+
+/* aviso do botão "Atualizar dados" */
+.atualizar-msg { padding: 8px 14px; border-radius: 4px; border-left: 4px solid var(--pale, #d7e6e8); background: #fff; margin-top: 14px; }
+.atualizar-msg.info { border-left-color: #07333a; }
+.atualizar-msg.ok { border-left-color: #35cda4; background: #e6f8f2; font-weight: 600; }
+.atualizar-msg.erro { border-left-color: #c0392b; background: #fdecea; }
