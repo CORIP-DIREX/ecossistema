@@ -36,7 +36,7 @@
   };
 
   // URL do Worker que dispara a atualização (ver worker/README.md). Vazia = botão escondido.
-  const URL_ATUALIZAR = "";
+  const URL_ATUALIZAR = "https://atualizar-dados-ecossistema.lucas-adealencar2311.workers.dev";
 
   const $ = (id) => document.getElementById(id);
   const fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
