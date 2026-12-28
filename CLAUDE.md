@@ -7,7 +7,7 @@ Réplica leve, para exportação, da tabela do Looker Studio "Extração Dados R
 1. `src/coleta.py`: uma requisição `/export?format=csv&gid=` com a conta de serviço (somente leitura), com retries. Grava `cache/consolidado.csv`.
 2. `src/transformacao.py`: transformação mínima (ver abaixo). Descarta só as linhas de preenchimento (sem link, data e rede). **Não deduplica**: espelha a planilha linha a linha.
 3. `src/carga.py`: `docs/dados/manifest.json` + `docs/dados/publicacoes/AAAA-MM.json` (+ `sem-data.json`), com escrita atômica. Remove partições que deixaram de existir.
-4. `src/publicacao.py`: commit só de `docs/dados/`, `pull --rebase --autostash`, `push`.
+4. `src/publicacao.py`: `sincronizar_repositorio` roda **antes** da coleta (o botão do painel também publica; descarta sobras locais em `docs/dados/` e faz pull); depois commit só de `docs/dados/`, `pull --rebase --autostash`, `push`. Conflito só em `docs/dados/` fica com a versão recém-gerada; qualquer outro desfaz o rebase e falha.
 
 ## Dados: crus ou calculados?
 

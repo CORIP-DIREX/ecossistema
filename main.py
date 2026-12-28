@@ -12,7 +12,7 @@ from prefect.schedules import Cron
 
 from src.carga import gravar_dados
 from src.coleta import baixar_csv
-from src.publicacao import publicar_dados_git
+from src.publicacao import publicar_dados_git, sincronizar_repositorio
 from src.transformacao import transformar
 
 CRON_DIARIO = Cron("30 11 * * *", timezone="America/Sao_Paulo")
@@ -20,6 +20,8 @@ CRON_DIARIO = Cron("30 11 * * *", timezone="America/Sao_Paulo")
 
 @flow(name="Atualizar Extração Dados Redes Sociais", log_prints=True)
 def atualizar_extracao(publicar: bool = True, do_cache: bool = False) -> dict:
+    if publicar:
+        sincronizar_repositorio()  # antes de gerar: o botão do painel também publica
     texto = baixar_csv(do_cache=do_cache)
     linhas = transformar(texto)
     manifest = gravar_dados(linhas)
